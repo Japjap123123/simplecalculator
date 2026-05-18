@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f4f6f9;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .calculator {
+      background: #ffffff;
+      border: 1px solid #e2e6ea;
+      border-radius: 16px;
+      padding: 20px;
+      width: 280px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+
+    /* Display */
+    .display {
+      background: #f4f6f9;
+      border: 1px solid #e2e6ea;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      text-align: right;
+    }
+    .display .expr {
+      font-size: 12px;
+      color: #aaa;
+      min-height: 16px;
+      margin-bottom: 4px;
+    }
+    .display .screen {
+      font-size: 28px;
+      font-weight: 500;
+      color: #222;
+      letter-spacing: -0.5px;
+      word-break: break-all;
+    }
+
+    /* Button grid */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #e2e6ea;
+      background: #ffffff;
+      color: #333;
+      font-size: 15px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+    }
+    button:hover  { opacity: 0.8; }
+    button:active { transform: scale(0.96); }
+
+    /* Span 2 columns */
+    .span2 { grid-column: span 2; text-align: left; padding-left: 22px; }
+
+    /* Clear button */
+    .btn-clear {
+      grid-column: span 2;
+      background: #fff0f0;
+      border-color: #ffd5d5;
+      color: #e05252;
+      font-weight: 500;
+    }
+
+    /* Operator buttons */
+    .btn-op {
+      background: #eaf3fd;
+      border-color: #b5d4f4;
+      color: #1a6fc4;
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    /* Percent button */
+    .btn-percent {
+      background: #f4f6f9;
+      color: #555;
+      font-weight: 500;
+    }
+
+    /* Equals button */
+    .btn-equals {
+      background: #378ADD;
+      border: none;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 500;
+    }
+    .btn-equals:hover { background: #2a6fc0; opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="calculator">
+
+  <!-- Display -->
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="screen" id="screen">0</div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="buttons">
+    <!-- Row 1 -->
+    <button class="btn-clear"    onclick="calc('AC')">AC</button>
+    <button class="btn-percent"  onclick="calc('%')">%</button>
+    <button class="btn-op"       onclick="calc('/')">÷</button>
+
+    <!-- Row 2 -->
+    <button onclick="calc('7')">7</button>
+    <button onclick="calc('8')">8</button>
+    <button onclick="calc('9')">9</button>
+    <button class="btn-op" onclick="calc('*')">×</button>
+
+    <!-- Row 3 -->
+    <button onclick="calc('4')">4</button>
+    <button onclick="calc('5')">5</button>
+    <button onclick="calc('6')">6</button>
+    <button class="btn-op" onclick="calc('-')">−</button>
+
+    <!-- Row 4 -->
+    <button onclick="calc('1')">1</button>
+    <button onclick="calc('2')">2</button>
+    <button onclick="calc('3')">3</button>
+    <button class="btn-op" onclick="calc('+')">+</button>
+
+    <!-- Row 5 -->
+    <button class="span2" onclick="calc('0')">0</button>
+    <button onclick="calc('.')">.</button>
+    <button class="btn-equals" onclick="calc('=')">=</button>
+  </div>
+</div>
+
+<script>
+  let current = '0', expr = '', justEvaled = false;
+
+  function update() {
+    const s = document.getElementById('screen');
+    s.textContent = current.length > 10
+      ? parseFloat(current).toExponential(4)
+      : current;
+    document.getElementById('expr').textContent = expr;
+  }
+
+  function calc(val) {
+    if (val === 'AC') {
+      current = '0'; expr = ''; justEvaled = false;
+
+    } else if (val === '%') {
+      current = String(parseFloat(current) / 100);
+      justEvaled = false;
+
+    } else if (val === '=') {
+      if (!expr) return;
+      try {
+        const full = expr + current;
+        document.getElementById('expr').textContent = full + ' =';
+        const result = Function('"use strict"; return (' + full + ')')();
+        current = String(parseFloat(result.toFixed(10)));
+        expr = '';
+        justEvaled = true;
+      } catch(e) {
+        current = 'Error'; expr = '';
+      }
+
+    } else if (['+', '-', '*', '/'].includes(val)) {
+      expr = (justEvaled ? current : expr + current) + val;
+      current = '0';
+      justEvaled = false;
+
+    } else {
+      if (val === '.' && current.includes('.')) return;
+      if (justEvaled) { current = val; justEvaled = false; }
+      else current = (current === '0' && val !== '.') ? val : current + val;
+    }
+
+    update();
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', e => {
+    if ('0123456789'.includes(e.key)) calc(e.key);
+    else if (e.key === '.')           calc('.');
+    else if (e.key === '+')           calc('+');
+    else if (e.key === '-')           calc('-');
+    else if (e.key === '*')           calc('*');
+    else if (e.key === '/') { e.preventDefault(); calc('/'); }
+    else if (e.key === '%')           calc('%');
+    else if (e.key === 'Enter' || e.key === '=') calc('=');
+    else if (e.key === 'Backspace') {
+      current = current.length > 1 ? current.slice(0, -1) : '0';
+      update();
+    }
+    else if (e.key === 'Escape') calc('AC');
+  });
+</script>
+
+</body>
+</html>
